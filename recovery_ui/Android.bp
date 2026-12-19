@@ -121,3 +121,32 @@ cc_library_static {
 
     export_include_dirs: ["include"],
 }
+
+// Custom Loxy OS Touch Recovery UI (TWRP-style modern touch recovery)
+cc_library_static {
+    name: "librecovery_ui_loxy",
+    recovery_available: true,
+
+    defaults: [
+        "recovery_defaults",
+    ],
+
+    srcs: [
+        "loxy_device.cpp",
+        "loxy_ui.cpp",
+    ],
+
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "librecovery_ui",
+    ],
+
+    static_libs: [
+        "libminui",
+        "libotautil",
+    ],
+
+    export_include_dirs: ["include"],
+}
+

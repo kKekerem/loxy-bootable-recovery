@@ -214,6 +214,13 @@ class RecoveryUI {
 
   bool fastbootd_logo_enabled_;
 
+  // Touch event hooks for custom RecoveryUI implementations
+  virtual void OnTouchTap(int x, int y);
+  virtual void OnTouchDown(int x, int y);
+  virtual void OnTouchUp(int x, int y);
+  virtual void OnTouchMotion(int x, int y);
+  virtual void OnTouchDetected(int dx, int dy);
+
  private:
   enum class ScreensaverState {
     DISABLED,
@@ -227,7 +234,6 @@ class RecoveryUI {
   const int touch_high_threshold_;
 
   void OnKeyDetected(int key_code);
-  void OnTouchDetected(int dx, int dy);
   int OnInputEvent(int fd, uint32_t epevents);
   void ProcessKey(int key_code, int updown);
   void TimeKey(int key_code, int count);
@@ -259,15 +265,19 @@ class RecoveryUI {
   bool has_down_key;
   bool has_touch_screen;
 
+ protected:
   // Touch event related variables. See the comments in RecoveryUI::OnInputEvent().
-  int touch_slot_;
-  int touch_X_;
-  int touch_Y_;
-  int touch_start_X_;
-  int touch_start_Y_;
-  bool touch_finger_down_;
-  bool touch_swiping_;
-  bool is_bootreason_recovery_ui_;
+  int touch_slot_{ 0 };
+  int touch_X_{ 0 };
+  int touch_Y_{ 0 };
+  int touch_start_X_{ 0 };
+  int touch_start_Y_{ 0 };
+  bool touch_finger_down_{ false };
+  bool touch_swiping_{ false };
+  bool is_bootreason_recovery_ui_{ false };
+
+ private:
+
 
   std::thread input_thread_;
   std::atomic<bool> input_thread_stopped_{ false };

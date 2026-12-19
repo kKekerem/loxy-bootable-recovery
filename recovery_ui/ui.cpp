@@ -212,6 +212,11 @@ static SwipeDirection FlipSwipeDirection(SwipeDirection direction) {
   }
 }
 
+void RecoveryUI::OnTouchTap(int /* x */, int /* y */) {}
+void RecoveryUI::OnTouchDown(int /* x */, int /* y */) {}
+void RecoveryUI::OnTouchUp(int /* x */, int /* y */) {}
+void RecoveryUI::OnTouchMotion(int /* x */, int /* y */) {}
+
 void RecoveryUI::OnTouchDetected(int dx, int dy) {
   SwipeDirection direction;
 
@@ -293,9 +298,17 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
         touch_start_X_ = touch_X_;
         touch_start_Y_ = touch_Y_;
         touch_swiping_ = true;
+        OnTouchDown(touch_X_, touch_Y_);
       } else if (!touch_finger_down_ && touch_swiping_) {
         touch_swiping_ = false;
-        OnTouchDetected(touch_X_ - touch_start_X_, touch_Y_ - touch_start_Y_);
+        OnTouchUp(touch_X_, touch_Y_);
+        int dx = touch_X_ - touch_start_X_;
+        int dy = touch_Y_ - touch_start_Y_;
+        if (abs(dx) < touch_low_threshold_ && abs(dy) < touch_low_threshold_) {
+          OnTouchTap(touch_X_, touch_Y_);
+        } else {
+          OnTouchDetected(dx, dy);
+        }
       }
     }
     return 0;
@@ -333,11 +346,13 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
       case ABS_MT_POSITION_X:
         touch_X_ = ev.value;
         touch_finger_down_ = true;
+        OnTouchMotion(touch_X_, touch_Y_);
         break;
 
       case ABS_MT_POSITION_Y:
         touch_Y_ = ev.value;
         touch_finger_down_ = true;
+        OnTouchMotion(touch_X_, touch_Y_);
         break;
 
       case ABS_MT_TRACKING_ID:
