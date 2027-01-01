@@ -90,6 +90,8 @@
 #include <fcntl.h>
 #include <inttypes.h>
 #include <linux/fs.h>
+#include <linux/fscrypt.h>
+#include <linux/magic.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,6 +99,7 @@
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statfs.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -484,6 +487,30 @@ static int Uncrypt(const std::string& input_path, const std::string& map_file, i
   if (blk_dev.empty()) {
     LOG(ERROR) << "Failed to find block device for " << path;
     return kUncryptBlockDeviceFindError;
+  }
+
+  // Loxy OS (406): the table names the ways the partition may be formatted, the first one is not always the one it is. And
+  // whether a file is encrypted is a matter of its folder: packages lie in one that is not, so their blocks can be read as
+  // they are. Writing the plain bytes of an encrypted file under a mounted file system is not done at all: were a block
+  // moved in between, it would land in somebody else's data.
+  struct statfs fs;
+  if (statfs(path.c_str(), &fs) != 0) {
+    PLOG(ERROR) << "failed to statfs " << path;
+    return kUncryptFileStatError;
+  }
+  f2fs_fs = fs.f_type == F2FS_SUPER_MAGIC;
+  if (encrypted) {
+    android::base::unique_fd fd(open(path.c_str(), O_RDONLY | O_CLOEXEC));
+    struct fscrypt_policy_v1 policy;
+    if (fd == -1) {
+      PLOG(ERROR) << "failed to open " << path;
+      return kUncryptFileOpenError;
+    }
+    if (ioctl(fd, FS_IOC_GET_ENCRYPTION_POLICY, &policy) == 0 || errno != ENODATA) {
+      LOG(ERROR) << path << " is encrypted; its blocks are left alone";
+      return kUncryptBlockOpenError;
+    }
+    encrypted = false;
   }
 
   // If the filesystem it's on isn't encrypted, we only produce the block map, we don't rewrite the
