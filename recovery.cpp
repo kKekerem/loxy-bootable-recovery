@@ -622,6 +622,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
     { "install_with_fuse", no_argument, nullptr, 0 },
     { "just_exit", no_argument, nullptr, 'x' },
     { "locale", required_argument, nullptr, 0 },
+    { "loxy_sahne", required_argument, nullptr, 0 },
     { "prompt_and_wipe_data", no_argument, nullptr, 0 },
     { "reason", required_argument, nullptr, 0 },
     { "rescue", no_argument, nullptr, 0 },
@@ -681,6 +682,9 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
           install_with_fuse = true;
         } else if (option == "locale" || option == "fastboot" || option == "reason") {
           // Handled in recovery_main.cpp
+        } else if (option == "loxy_sahne") {
+          // Loxy 406.8: how the update screen looks (vendor/loxy/native/kurtarma), chosen in Settings
+          setenv("LOXY_SAHNE", optarg, 1);
         } else if (option == "prompt_and_wipe_data") {
           should_prompt_and_wipe_data = true;
         } else if (option == "rescue") {
@@ -816,6 +820,15 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
 
           // Reboot back into recovery to retry the update.
           Reboot("recovery");
+        }
+        if (status == INSTALL_RETRY) {
+          // Loxy (406.6): the new system is written in part and will not go on. Starting it would only end in a boot loop, so
+          // the phone stays here, says so and can be reached from a computer. The order stays in misc: switching the phone
+          // off and on tries again.
+          copy_logs(save_current_log);
+          set_retry_bootloader_message(1, args);
+          ui->SetBackground(RecoveryUI::ERROR);
+          while (true) pause();
         }
         // If this is an eng or userdebug build, then automatically
         // turn the text display on if the script fails so the error
